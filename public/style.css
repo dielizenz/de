@@ -1,0 +1,26 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; padding: 40px 16px;
+  background: #eef1f6; color: #1f2430;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  display: flex; justify-content: center; align-items: flex-start;
+}
+.card { width: 100%; max-width: 560px; background: #fff; border-radius: 16px; padding: 28px; box-shadow: 0 10px 40px rgba(20,30,60,.08); }
+.topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.total-pill { background: #dbeafe; color: #1e3a8a; font-weight: 700; padding: 10px 16px; border-radius: 10px; }
+.total-pill span { font-weight: 800; }
+.lang { border: 1px solid #e2e6ee; border-radius: 8px; padding: 8px 12px; font-size: 14px; }
+.summary { border: 1px solid #e2e6ee; border-radius: 12px; padding: 14px 16px; margin-bottom: 20px; }
+.summary__product { font-weight: 600; font-size: 16px; }
+.summary__seller { color: #5b6472; font-size: 13px; margin-top: 4px; }
+form#buyer { display: flex; flex-direction: column; gap: 14px; }
+label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px; }
+.row { display: flex; gap: 14px; }
+.row label { flex: 1; }
+input { font: inherit; font-weight: 400; padding: 12px 14px; border: 1px solid #d7dbe4; border-radius: 10px; }
+input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.15); }
+#paypal-buttons { margin-top: 24px; }
+.status { text-align: center; min-height: 20px; margin: 12px 0 0; font-size: 14px; color: #1e3a8a; }
+.seller-foot { margin-top: 20px; text-align: center; }
+.seller-foot img { max-height: 48px; margin-bottom: 10px; }
+.legal { font-size: 12px; line-height: 1.5; color: #5b6472; margin: 0; }

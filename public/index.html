@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Checkout</title>
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main class="card">
+    <div class="topbar">
+      <div class="total-pill">Gesamtsumme: <span id="total">—</span></div>
+      <div class="lang">🇩🇪 DE</div>
+    </div>
+
+    <!-- What is being bought and from whom: this is the part the deceptive pages leave out. -->
+    <section class="summary">
+      <div class="summary__product" id="product-name">—</div>
+      <div class="summary__seller">Verkäufer: <span id="seller-name">—</span></div>
+    </section>
+
+    <form id="buyer" autocomplete="on">
+      <label>E-Mail-Adresse *
+        <input type="email" id="email" required placeholder="name@example.com" />
+      </label>
+      <div class="row">
+        <label>Vorname *
+          <input type="text" id="first" required />
+        </label>
+        <label>Nachname *
+          <input type="text" id="last" required />
+        </label>
+      </div>
+    </form>
+
+    <div id="paypal-buttons"></div>
+    <p id="status" class="status" role="status"></p>
+
+    <div class="seller-foot">
+      <img id="logo" alt="" hidden />
+      <p class="legal">
+        Ihre Bestellung wird bei <strong id="seller-foot">—</strong> aufgegeben. Die Zahlung wird über
+        PayPal abgewickelt. Sie erhalten Bestellbestätigung und Rechnung von diesem Verkäufer.
+      </p>
+    </div>
+  </main>
+
+  <script src="/config.js"></script>
+  <script>
+    const C = window.CHECKOUT_CONFIG;
+    const money = (v) => new Intl.NumberFormat("de-DE", { style: "currency", currency: C.currency }).format(Number(v));
+    document.getElementById("total").textContent = money(C.product.price);
+    document.getElementById("product-name").textContent = C.product.name;
+    document.getElementById("seller-name").textContent = C.sellerName;
+    document.getElementById("seller-foot").textContent = C.sellerName;
+    document.title = C.product.name + " – Checkout";
+    if (C.logoUrl) { const l = document.getElementById("logo"); l.src = C.logoUrl; l.alt = C.logoAlt || ""; l.hidden = false; }
+
+    const status = document.getElementById("status");
+    const buyer = () => ({
+      email: document.getElementById("email").value.trim(),
+      first: document.getElementById("first").value.trim(),
+      last: document.getElementById("last").value.trim(),
+    });
+    function validBuyer() {
+      const b = buyer();
+      if (!b.email || !b.first || !b.last) { status.textContent = "Bitte E-Mail, Vor- und Nachname ausfüllen."; return false; }
+      return true;
+    }
+
+    const sdk = document.createElement("script");
+    sdk.src = "https://www.paypal.com/sdk/js?client-id=" + encodeURIComponent(C.paypalClientId) +
+              "&currency=" + encodeURIComponent(C.currency) + "&components=buttons";
+    sdk.onload = renderButtons;
+    sdk.onerror = () => { status.textContent = "PayPal konnte nicht geladen werden. Prüfen Sie die client-id in config.js."; };
+    document.body.appendChild(sdk);
+
+    function renderButtons() {
+      paypal.Buttons({
+        style: { layout: "vertical", color: "gold", shape: "rect", label: "paypal" },
+        onClick: (d, actions) => validBuyer() ? actions.resolve() : actions.reject(),
+        createOrder: (data, actions) => actions.order.create({
+          intent: "CAPTURE",
+          purchase_units: [{
+            amount: { value: Number(C.product.price).toFixed(2), currency_code: C.currency },
+            description: C.product.name,
+            custom_id: buyer().email,
+          }],
+          application_context: { brand_name: C.sellerName, shipping_preference: "NO_SHIPPING" },
+        }),
+        onApprove: async (data, actions) => {
+          const details = await actions.order.capture();
+          status.textContent = "Zahlung erfolgreich. Vielen Dank!";
+          // Send the order to your email via the Cloudflare Function.
+          fetch("/api/order", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              orderId: details.id,
+              product: C.product.name,
+              amount: C.product.price,
+              currency: C.currency,
+              buyer: buyer(),
+            }),
+          }).catch(() => {});
+        },
+        onError: () => { status.textContent = "Bei der Zahlung ist ein Fehler aufgetreten."; },
+      }).render("#paypal-buttons");
+    }
+  </script>
+</body>
+</html>
